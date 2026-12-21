@@ -10,6 +10,7 @@ import {
 } from 'chatgpt'
 import pRetry from 'p-retry'
 import {flattenContent} from './content'
+import {omitIncompatibleSamplingFields} from './request'
 import {OpenAIOptions, Options} from './options'
 
 // define type to save parentMessageId and conversationId
@@ -19,6 +20,11 @@ export interface Ids {
 }
 
 export const normalizingFetch = async (url: any, init?: any): Promise<any> => {
+  // Mistral 5 Flash rejects some sampling fields: drop them (exact models only).
+  if (typeof init?.body === 'string') {
+    const body = omitIncompatibleSamplingFields(init.body)
+    if (body !== init.body) init = {...init, body}
+  }
   // Optional: tune reasoning depth for zai-glm models (low | high | max) via
   // the REASONING_EFFORT env var. Unset = API default.
   const effort = process.env.REASONING_EFFORT

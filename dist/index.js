@@ -1,7 +1,7 @@
 /******/ (() => { // webpackBootstrap
 /******/ 	var __webpack_modules__ = ({
 
-/***/ 2879:
+/***/ 4802:
 /***/ ((__unused_webpack_module, __webpack_exports__, __nccwpck_require__) => {
 
 "use strict";
@@ -3793,13 +3793,53 @@ function flattenContent(content) {
         .join('');
 }
 
+;// CONCATENATED MODULE: ./lib/request.js
+// Pure request-body helpers for normalizingFetch (kept out of bot.ts so jest can import them).
+// Mistral 5 Flash rejects these sampling fields (HTTP 400 for presence_penalty,
+// non-default temperature refused), so they are dropped from the outgoing body.
+const MISTRAL_5_FLASH_MODELS = new Set(['mistral-5-flash', 'mistral-5-0-flash']);
+const INCOMPATIBLE_SAMPLING_FIELDS = [
+    'temperature',
+    'top_p',
+    'presence_penalty',
+    'frequency_penalty'
+];
+const omitIncompatibleSamplingFields = (body) => {
+    if (typeof body !== 'string')
+        return body;
+    let parsed;
+    try {
+        parsed = JSON.parse(body);
+    }
+    catch {
+        return body; // not JSON: leave the request untouched
+    }
+    if (typeof parsed !== 'object' ||
+        parsed === null ||
+        typeof parsed.model !== 'string' ||
+        !MISTRAL_5_FLASH_MODELS.has(parsed.model)) {
+        return body;
+    }
+    for (const field of INCOMPATIBLE_SAMPLING_FIELDS) {
+        delete parsed[field];
+    }
+    return JSON.stringify(parsed);
+};
+
 ;// CONCATENATED MODULE: ./lib/bot.js
 
 
 
 
 
+
 const normalizingFetch = async (url, init) => {
+    // Mistral 5 Flash rejects some sampling fields: drop them (exact models only).
+    if (typeof init?.body === 'string') {
+        const body = omitIncompatibleSamplingFields(init.body);
+        if (body !== init.body)
+            init = { ...init, body };
+    }
     // Optional: tune reasoning depth for zai-glm models (low | high | max) via
     // the REASONING_EFFORT env var. Unset = API default.
     const effort = process.env.REASONING_EFFORT;
@@ -4678,7 +4718,7 @@ __nccwpck_require__.a(module, async (__webpack_handle_async_dependencies__, __we
 __nccwpck_require__.r(__webpack_exports__);
 /* harmony import */ var _actions_core__WEBPACK_IMPORTED_MODULE_0__ = __nccwpck_require__(2186);
 /* harmony import */ var _actions_core__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__nccwpck_require__.n(_actions_core__WEBPACK_IMPORTED_MODULE_0__);
-/* harmony import */ var _bot__WEBPACK_IMPORTED_MODULE_1__ = __nccwpck_require__(2879);
+/* harmony import */ var _bot__WEBPACK_IMPORTED_MODULE_1__ = __nccwpck_require__(4802);
 /* harmony import */ var _options__WEBPACK_IMPORTED_MODULE_2__ = __nccwpck_require__(8870);
 /* harmony import */ var _prompts__WEBPACK_IMPORTED_MODULE_5__ = __nccwpck_require__(4272);
 /* harmony import */ var _review__WEBPACK_IMPORTED_MODULE_3__ = __nccwpck_require__(2612);
